@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Caelum Vehicle Bridge – Tesla login</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem auto; max-width: 44rem; padding: 0 1rem; color: #222; line-height: 1.45; }
+    h1 { font-size: 1.4rem; }
+    .label { font-weight: 600; margin-top: 1.2rem; }
+    pre { white-space: pre-wrap; word-break: break-all; background: #f3f3f3; border: 1px solid #ddd; border-radius: 6px; padding: 0.75rem; font-size: 0.95rem; }
+    button { font-size: 1rem; padding: 0.45rem 0.9rem; margin-top: 0.3rem; cursor: pointer; }
+    .warn { color: #8a4b00; }
+    .err { color: #a40000; }
+    .muted { color: #666; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Caelum Vehicle Bridge</h1>
+  <div id="out"></div>
+  <script>
+    (function () {
+      var out = document.getElementById("out");
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code");
+      var state = params.get("state");
+      var error = params.get("error");
+      var errorDesc = params.get("error_description");
+
+      function el(tag, text, cls) {
+        var e = document.createElement(tag);
+        if (text !== null && text !== undefined) e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+      }
+
+      function block(label, value) {
+        out.appendChild(el("div", label, "label"));
+        var pre = el("pre", value);
+        out.appendChild(pre);
+        var btn = el("button", "Kopieer");
+        btn.type = "button";
+        btn.addEventListener("click", function () {
+          var done = function () { btn.textContent = "Gekopieerd"; setTimeout(function () { btn.textContent = "Kopieer"; }, 1500); };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(done, function () { selectText(pre); });
+          } else {
+            selectText(pre);
+          }
+        });
+        out.appendChild(btn);
+      }
+
+      function selectText(node) {
+        var range = document.createRange();
+        range.selectNodeContents(node);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+
+      if (error) {
+        out.appendChild(el("p", "Tesla gaf een fout terug: " + error + (errorDesc ? " – " + errorDesc : ""), "err"));
+        out.appendChild(el("p", "Stuur deze melding door naar Caelum."));
+        if (state) block("state", state);
+        return;
+      }
+
+      if (!code) {
+        out.appendChild(el("p", "Geen autorisatiecode gevonden in deze link. Open de link die Tesla je na het goedkeuren gaf.", "warn"));
+        return;
+      }
+
+      out.appendChild(el("p", "Gelukt. Kopieer de code of de volledige URL hieronder en stuur die naar Caelum."));
+      block("code", code);
+      if (state) block("state", state);
+      block("Volledige URL", window.location.href);
+      out.appendChild(el("p", "De code is maar kort geldig en kan één keer gebruikt worden. Deel hem alleen met Caelum.", "muted"));
+    })();
+  </script>
+  <noscript>JavaScript staat uit. Kopieer de volledige URL uit de adresbalk en stuur die naar Caelum.</noscript>
+</body>
+</html>
